@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Project demo</title>
+<meta name="claude:search" content="A demo of three small management apps with sample data: inventory, student records and a task manager. Visitors sign in, browse tables, and add, edit or delete records.">
+<style>
+:root{--bg:#eef1f6;--card:#fff;--ink:#17213a;--mut:#5b6579;--line:#d5dbe6;--acc:#2440a8;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#10162a;--card:#1a2238;--ink:#e8ecf5;--mut:#a5aec2;--line:#303a55;--acc:#4d6bdb;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#10162a;--card:#1a2238;--ink:#e8ecf5;--mut:#a5aec2;--line:#303a55;--acc:#4d6bdb;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:8px;padding:12px 20px;background:var(--card);border-bottom:3px solid var(--acc)}
+main{display:flex;flex-wrap:wrap;gap:20px;padding:20px}nav{display:flex;flex-direction:column;gap:4px;width:170px}
+section{flex:1;min-width:280px}button,input,select{font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink)}
+button{cursor:pointer}button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-bottom:14px;overflow-x:auto}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line)}th{color:var(--mut)}
+.row{display:flex;flex-wrap:wrap;gap:8px}.stats .box{flex:1;min-width:140px}b.n{display:block;font-size:28px}
+#login{max-width:340px;margin:60px auto}#login *{width:100%;margin-bottom:8px}
+</style></head><body><div id="app"></div>
+<script>
+const A={
+"Inventory Management System":{
+Products:[["Code","Name","Category","Qty","Price (Rs.)"],["P001","Wireless mouse","Accessories",42,1850],["P002","USB keyboard","Accessories",30,2400],["P003","24-inch monitor","Displays",6,38500],["P004","HDMI cable","Cables",4,950]],
+Suppliers:[["ID","Supplier","Phone","Email"],["S01","Sample Traders","011-000-0001","sales@example.com"],["S02","Demo Distributors","011-000-0002","info@example.com"]],
+Stock:[["Date","Product","Type","Qty"],["2026-11-02","Wireless mouse","In",20],["2026-11-03","HDMI cable","Out",6]],
+Orders:[["Order","Product","Qty","Status"],["O-101","USB keyboard",5,"Pending"],["O-102","24-inch monitor",2,"Delivered"]]},
+"Student Management System":{
+Students:[["Reg no","Name","Course"],["ST001","Student A","IT"],["ST002","Student B","Networking"],["ST003","Student C","IT"]],
+Courses:[["Code","Course","Credits"],["IT101","Web development",3],["IT102","Database systems",3]],
+Marks:[["Student","Course","Marks","Grade"],["Student A","IT101",78,"A"],["Student B","IT102",64,"B"]]},
+"Task Manager":{
+Tasks:[["ID","Task","Assigned to","Status"],[1,"Design database","User A","Done"],[2,"Create API endpoints","User B","In progress"],[3,"Test login","User A","Pending"]],
+Users:[["ID","Name","Role"],[1,"User A","Admin"],[2,"User B","Staff"]]}};
+let inn=false,app=Object.keys(A)[0],page="Dashboard",q="",edit=null,role="Admin";
+const $=s=>document.querySelector(s),esc=v=>String(v).replace(/[&<>"]/g,c=>`&#${c.charCodeAt(0)};`);
+function draw(){
+if(!inn){$("#app").innerHTML=`<div id="login" class="box"><h2>${app}</h2><input placeholder="Username" value="admin" aria-label="Username"><input type="password" value="demo123" aria-label="Password"><select id="role" aria-label="Role"><option>Admin</option><option>Staff</option></select><button class="on" data-a="in">Log in</button></div>`+tabs();return}
+const d=A[app];let body;
+if(page=="Dashboard"){const first=Object.keys(d)[0];body=`<div class="row stats">${Object.keys(d).map(k=>`<div class="box">${k}<b class="n">${d[k].length-1}</b></div>`).join("")}</div>${table(first,true)}`;
+if(d.Products){const low=d.Products.slice(1).filter(r=>r[3]<10);body+=`<div class="box"><h3>Low stock</h3>${low.map(r=>`<p>${esc(r[1])}: ${r[3]} left</p>`).join("")}</div>`}}
+else{const h=d[page][0],v=edit>0?d[page][edit]:[];
+body=`<div class="row" style="margin-bottom:12px"><input id="q" placeholder="Search ${page.toLowerCase()}" value="${esc(q)}"><button class="on" data-a="add">Add new</button></div>${edit!==null?`<div class="box row">${h.map((c,i)=>`<input class="f" placeholder="${c}" aria-label="${c}" value="${esc(v[i]??"")}">`).join("")}<button class="on" data-a="save">Save</button><button data-a="cancel">Cancel</button></div>`:""}<div id="t">${table(page)}</div>`}
+$("#app").innerHTML=tabs()+`<main><nav>${["Dashboard",...Object.keys(d)].map(p=>`<button data-p="${p}" class="${p==page?"on":""}">${p}</button>`).join("")}<button data-a="out">Log out (${role})</button></nav><section><h2>${page}</h2>${body}</section></main>`}
+function tabs(){return `<header>${Object.keys(A).map(k=>`<button data-app="${k}" class="${k==app?"on":""}">${k}</button>`).join("")}</header>`}
+function table(p,ro){const [h,...r]=A[app][p];return `<div class="box"><table><tr>${h.map(c=>`<th>${c}</th>`).join("")}${ro?"":"<th>Actions</th>"}</tr>${r.map((x,i)=>x.join(" ").toLowerCase().includes(ro?"":q.toLowerCase())?`<tr>${x.map(c=>`<td>${esc(c)}</td>`).join("")}${ro?"":`<td><button data-e="${i+1}">Edit</button> ${role=="Admin"?`<button data-d="${i+1}">Delete</button>`:""}</td>`}</tr>`:"").join("")}</table></div>`}
+onclick=e=>{const b=e.target.closest("button");if(!b)return;const s=b.dataset;
+if(s.app){app=s.app;page="Dashboard";edit=null;q=""}else if(s.p){page=s.p;edit=null;q=""}
+else if(s.e)edit=+s.e;else if(s.d){A[app][page].splice(+s.d,1);edit=null}
+else if(s.a=="in"){role=$("#role").value;inn=true}else if(s.a=="out")inn=false
+else if(s.a=="add")edit=0;else if(s.a=="cancel")edit=null
+else if(s.a=="save"){const v=[...document.querySelectorAll(".f")].map(i=>i.value.trim());if(v.some(x=>!x))return;if(edit)A[app][page][edit]=v;else A[app][page].push(v);edit=null}
+draw()};
+oninput=e=>{if(e.target.id=="q"){q=e.target.value;$("#t").innerHTML=table(page)}};
+draw();
+</script></body></html>
